@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>梓尹 · 单词朗读</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Microsoft YaHei','PingFang SC',system-ui,sans-serif;background:#f0f4f8;min-height:100vh;color:#1a202c;}
+.app{max-width:960px;margin:0 auto;padding:12px 12px 60px;}
+.page-header{text-align:center;padding:20px 16px 14px;background:white;border-radius:16px;border:1px solid #e2e8f0;margin-bottom:14px;}
+.page-header .label{font-size:12px;color:#718096;margin-bottom:4px;}
+.page-header h1{font-size:22px;font-weight:700;color:#1a202c;margin-bottom:4px;}
+.page-header .sub{font-size:13px;color:#a0aec0;}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{flex-shrink:0;padding:7px 16px;border-radius:20px;border:1.5px solid #e2e8f0;background:white;font-size:12px;font-weight:600;cursor:pointer;color:#718096;white-space:nowrap;}
+.tab.active{color:white;border-color:transparent;}
+.detail-panel{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:14px;display:none;box-shadow:0 4px 20px rgba(0,0,0,0.08);position:sticky;top:0;z-index:100;}
+.detail-inner{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+.detail-cat{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;margin-bottom:8px;font-weight:600;}
+.detail-word{font-size:1.9rem;font-weight:700;font-family:'Consolas','Courier New',monospace;margin-bottom:2px;line-height:1.2;}
+.detail-phonetic{font-size:13px;color:#a0aec0;margin-bottom:6px;}
+.detail-full{font-size:12px;color:#4a5568;margin-bottom:6px;display:none;}
+.detail-meaning{font-size:15px;color:#1a202c;font-weight:700;margin-bottom:12px;}
+.btn-say,.btn-slow{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:8px 16px;cursor:pointer;border-radius:10px;font-family:inherit;}
+.btn-say{background:white;border:1px solid #cbd5e0;color:#1a202c;}
+.btn-slow{background:#fffbeb;border:1px solid #f6d860;color:#92400e;}
+.say-row{display:flex;gap:8px;flex-wrap:wrap;}
+.anim-box{border-radius:12px;height:170px;display:flex;align-items:center;justify-content:center;border:1px solid #e2e8f0;font-size:56px;overflow:hidden;}
+.section-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;}
+.section-header h2{font-size:15px;font-weight:700;}
+.s-badge{font-size:11px;padding:2px 10px;border-radius:20px;font-weight:600;}
+.s-count{font-size:12px;color:#a0aec0;margin-left:auto;}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-bottom:20px;}
+.word-card{background:white;border:1.5px solid #e2e8f0;border-radius:12px;padding:11px 8px;cursor:pointer;text-align:center;user-select:none;transition:transform 0.15s;}
+.word-card:active{transform:scale(0.95);}
+.word-card.active{border-width:2px;}
+.card-icon{font-size:20px;margin-bottom:3px;display:block;}
+.card-word{font-size:11px;font-weight:700;font-family:'Consolas','Courier New',monospace;margin-bottom:2px;word-break:break-all;}
+.card-mn{font-size:10px;color:#718096;}
+.search-wrap{position:relative;margin-bottom:14px;}
+.search-input{width:100%;padding:11px 40px;border-radius:24px;border:1.5px solid #e2e8f0;background:white;font-size:14px;font-family:inherit;color:#1a202c;outline:none;}
+.search-input:focus{border-color:#90cdf4;}
+.search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none;}
+.search-clear{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:18px;cursor:pointer;color:#a0aec0;display:none;}
+.search-results{display:none;}
+.search-empty{text-align:center;padding:40px;color:#a0aec0;font-size:14px;}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-26px);}}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.2);}}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-13px);}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+@keyframes wave{0%,100%{transform:rotate(0deg);}25%{transform:rotate(-20deg);}75%{transform:rotate(20deg);}}
+@keyframes swing{0%,100%{transform:rotate(-15deg);}50%{transform:rotate(15deg);}}
+@media(max-width:600px){.detail-inner{grid-template-columns:1fr;}.anim-box{height:120px;font-size:46px;}.detail-word{font-size:1.5rem;}.cards-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="page-header">
+  <div class="label">📖 点击单词即可朗读</div>
+  <h1>梓尹 单词朗读</h1>
+  <div class="sub">6个分类 · 共81个单词 · 点击朗读 · 慢速练习</div>
+</div>
+<div class="search-wrap">
+  <span class="search-icon">🔍</span>
+  <input class="search-input" id="searchInput" type="text" placeholder="搜索单词或中文含义..." oninput="doSearch(this.value)" autocomplete="off">
+  <button class="search-clear" id="searchClear" onclick="clearSearch()">✕</button>
+</div>
+<div class="tabs" id="tabBar"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-inner">
+    <div>
+      <span class="detail-cat" id="dCat"></span>
+      <div class="detail-word" id="dWord"></div>
+      <div class="detail-phonetic" id="dPh"></div>
+      <div class="detail-full" id="dFull"></div>
+      <div class="detail-meaning" id="dMn"></div>
+      <div class="say-row">
+        <button class="btn-say" onclick="playWord(1)">🔊 朗读</button>
+        <button class="btn-slow" onclick="playWord(0.5)">🐢 慢读</button>
+      </div>
+    </div>
+    <div class="anim-box" id="animBox"><span id="animIcon">📖</span></div>
+  </div>
+</div>
+<div id="mainContent"></div>
+<div class="search-results" id="searchResults"></div>
+</div>
+<script>
+const catMeta={"c0": {"label": "Unit 1", "color": "#2B6CB0", "bg": "#ebf4ff"}, "c1": {"label": "Unit 2", "color": "#6B46C1", "bg": "#f0ebfa"}, "c2": {"label": "Unit 3", "color": "#276749", "bg": "#e6f4ed"}, "c3": {"label": "Unit 4", "color": "#C05621", "bg": "#fdf0e6"}, "c4": {"label": "Unit 5", "color": "#97266D", "bg": "#fce4f0"}, "c5": {"label": "补充词汇", "color": "#B7791F", "bg": "#fef8e6"}};
+const words={"c0": [{"word": "peel", "ph": "/piːl/", "mn": "剥（皮）；削（皮）；果皮", "ic": "🍌", "full": ""}, {"word": "health", "ph": "/helθ/", "mn": "健康", "ic": "💪", "full": ""}, {"word": "save", "ph": "/seɪv/", "mn": "节省；储蓄；挽救", "ic": "💰", "full": ""}, {"word": "spend", "ph": "/spend/", "mn": "花费；度过", "ic": "💸", "full": ""}, {"word": "than", "ph": "/ðæn/", "mn": "比；比……更", "ic": "⚖️", "full": ""}, {"word": "pocket money", "ph": "/ˈpɒk.ɪt ˈmʌn.i/", "mn": "零花钱", "ic": "👛", "full": ""}, {"word": "shopkeeper", "ph": "/ˈʃɒpˌkiː.pər/", "mn": "店主；小店主", "ic": "🏪", "full": ""}, {"word": "grey", "ph": "/ɡreɪ/", "mn": "灰色的；灰色", "ic": "🩶", "full": ""}, {"word": "golden touch", "ph": "/ˌɡəʊl.dən ˈtʌtʃ/", "mn": "点石成金的本领；生财有道的能力", "ic": "✨", "full": ""}, {"word": "dinosaur", "ph": "/ˈdaɪ.nə.sɔːr/", "mn": "恐龙", "ic": "🦕", "full": ""}, {"word": "gold", "ph": "/ɡəʊld/", "mn": "黄金；金子；金色的", "ic": "🥇", "full": ""}, {"word": "line", "ph": "/laɪn/", "mn": "线；队列；排成一行", "ic": "📏", "full": ""}, {"word": "debate", "ph": "/dɪˈbeɪt/", "mn": "辩论；争论", "ic": "🗣️", "full": ""}, {"word": "everything", "ph": "/ˈev.ri.θɪŋ/", "mn": "一切；所有事物", "ic": "🌍", "full": ""}, {"word": "fairy tale", "ph": "/ˈfeə.ri teɪl/", "mn": "童话故事", "ic": "🧚", "full": ""}, {"word": "smile", "ph": "/smaɪl/", "mn": "微笑", "ic": "😊", "full": ""}, {"word": "explore", "ph": "/ɪkˈsplɔːr/", "mn": "探索；探险", "ic": "🧭", "full": ""}, {"word": "clang", "ph": "/klæŋ/", "mn": "当当声；发出叮当声", "ic": "🔔", "full": ""}, {"word": "truth", "ph": "/truːθ/", "mn": "真相；事实；真理", "ic": "💡", "full": ""}, {"word": "saving", "ph": "/ˈseɪ.vɪŋ/", "mn": "储蓄；节省；存款", "ic": "🏦", "full": ""}, {"word": "reason", "ph": "/ˈriː.zən/", "mn": "原因；理由", "ic": "🤔", "full": ""}, {"word": "crayon", "ph": "/ˈkreɪ.ən/", "mn": "蜡笔", "ic": "🖍️", "full": ""}, {"word": "surprised", "ph": "/səˈpraɪzd/", "mn": "感到惊讶的", "ic": "😲", "full": ""}], "c1": [{"word": "wonder", "ph": "/ˈwʌn.dər/", "mn": "想知道；奇迹；感到惊奇", "ic": "🤩", "full": ""}, {"word": "square kilometre", "ph": "/ˌskweər ˈkɪl.əˌmiː.tər/", "mn": "平方千米；平方公里", "ic": "🗺️", "full": ""}, {"word": "deep", "ph": "/diːp/", "mn": "深的；深深地", "ic": "🌊", "full": ""}, {"word": "plateau", "ph": "/ˈplæt.əʊ/", "mn": "高原", "ic": "⛰️", "full": ""}, {"word": "waterfall", "ph": "/ˈwɔː.tə.fɔːl/", "mn": "瀑布", "ic": "🏞️", "full": ""}, {"word": "wide", "ph": "/waɪd/", "mn": "宽的；宽阔的", "ic": "↔️", "full": ""}, {"word": "famous", "ph": "/ˈfeɪ.məs/", "mn": "著名的；有名的", "ic": "🌟", "full": ""}, {"word": "traveller", "ph": "/ˈtræv.əl.ər/", "mn": "旅行者；旅客", "ic": "🧳", "full": ""}, {"word": "interested", "ph": "/ˈɪn.trə.stɪd/", "mn": "感兴趣的", "ic": "🤓", "full": ""}, {"word": "young", "ph": "/jʌŋ/", "mn": "年轻的；年幼的", "ic": "🧒", "full": ""}], "c2": [{"word": "desert", "ph": "/ˈdez.ət/", "mn": "沙漠", "ic": "🏜️", "full": ""}, {"word": "grassland", "ph": "/ˈɡrɑːs.lænd/", "mn": "草原；草地", "ic": "🌾", "full": ""}, {"word": "opinion", "ph": "/əˈpɪn.jən/", "mn": "看法；意见", "ic": "💬", "full": ""}, {"word": "lake", "ph": "/leɪk/", "mn": "湖；湖泊", "ic": "🏞️", "full": ""}, {"word": "fact", "ph": "/fækt/", "mn": "事实", "ic": "📋", "full": ""}, {"word": "natural", "ph": "/ˈnætʃ.ər.əl/", "mn": "自然的；天然的", "ic": "🌿", "full": ""}], "c3": [{"word": "invention", "ph": "/ɪnˈven.ʃən/", "mn": "发明；发明物", "ic": "💡", "full": ""}, {"word": "wheelchair", "ph": "/ˈwiːl.tʃeər/", "mn": "轮椅", "ic": "♿", "full": ""}, {"word": "phone", "ph": "/fəʊn/", "mn": "电话；手机", "ic": "📱", "full": ""}, {"word": "tooth", "ph": "/tuːθ/", "mn": "牙齿", "ic": "🦷", "full": ""}, {"word": "easily", "ph": "/ˈiː.zəl.i/", "mn": "容易地；轻易地", "ic": "👌", "full": ""}, {"word": "inventor", "ph": "/ɪnˈven.tər/", "mn": "发明家", "ic": "💡", "full": ""}, {"word": "middle", "ph": "/ˈmɪd.əl/", "mn": "中间；中部", "ic": "🀄", "full": ""}, {"word": "bottom", "ph": "/ˈbɒt.əm/", "mn": "底部；最下面", "ic": "⬇️", "full": ""}, {"word": "fine", "ph": "/faɪn/", "mn": "好的；健康的", "ic": "👍", "full": ""}, {"word": "window", "ph": "/ˈwɪn.dəʊ/", "mn": "窗户", "ic": "🪟", "full": ""}, {"word": "bird feeder", "ph": "/ˈbɜːd ˌfiː.dər/", "mn": "喂鸟器", "ic": "🐦", "full": ""}, {"word": "cloth", "ph": "/klɒθ/", "mn": "布；布料", "ic": "🧵", "full": ""}, {"word": "string", "ph": "/strɪŋ/", "mn": "细绳；线", "ic": "🧶", "full": ""}, {"word": "glue", "ph": "/ɡluː/", "mn": "胶水", "ic": "🧴", "full": ""}, {"word": "fold", "ph": "/fəʊld/", "mn": "折叠", "ic": "📐", "full": ""}, {"word": "fan", "ph": "/fæn/", "mn": "扇子；风扇", "ic": "🪭", "full": ""}, {"word": "instrument", "ph": "/ˈɪn.strə.mənt/", "mn": "乐器；仪器", "ic": "🎸", "full": ""}, {"word": "material", "ph": "/məˈtɪə.ri.əl/", "mn": "材料；原料", "ic": "🧱", "full": ""}, {"word": "drum", "ph": "/drʌm/", "mn": "鼓", "ic": "🥁", "full": ""}], "c4": [{"word": "matter", "ph": "/ˈmæt.ər/", "mn": "事情；问题；物质", "ic": "🤔", "full": ""}, {"word": "fever", "ph": "/ˈfiː.vər/", "mn": "发烧；发热", "ic": "🤒", "full": ""}, {"word": "runny", "ph": "/ˈrʌn.i/", "mn": "流鼻涕的；稀的", "ic": "🤧", "full": ""}, {"word": "sore", "ph": "/sɔːr/", "mn": "疼痛的；酸痛的", "ic": "😣", "full": ""}, {"word": "throat", "ph": "/θrəʊt/", "mn": "喉咙；咽喉", "ic": "😷", "full": ""}], "c5": [{"word": "headache", "ph": "/ˈhed.eɪk/", "mn": "头痛", "ic": "🤕", "full": ""}, {"word": "toothache", "ph": "/ˈtuːθ.eɪk/", "mn": "牙痛", "ic": "🦷", "full": ""}, {"word": "flu", "ph": "/fluː/", "mn": "流感", "ic": "🤧", "full": ""}, {"word": "virus", "ph": "/ˈvaɪ.rəs/", "mn": "病毒", "ic": "🦠", "full": ""}, {"word": "blackboard", "ph": "/ˈblæk.bɔːd/", "mn": "黑板", "ic": "⬛", "full": ""}, {"word": "dark", "ph": "/dɑːk/", "mn": "黑暗的；深色的", "ic": "🌑", "full": ""}, {"word": "gladly", "ph": "/ˈɡlæd.li/", "mn": "高兴地；乐意地", "ic": "😊", "full": ""}, {"word": "unit", "ph": "/ˈjuː.nɪt/", "mn": "单元；单位", "ic": "📚", "full": ""}, {"word": "view", "ph": "/vjuː/", "mn": "景色；风景；看", "ic": "🌄", "full": ""}, {"word": "bridge", "ph": "/brɪdʒ/", "mn": "桥", "ic": "🌉", "full": ""}, {"word": "neck", "ph": "/nek/", "mn": "脖子", "ic": "🧣", "full": ""}, {"word": "luck", "ph": "/lʌk/", "mn": "运气", "ic": "🍀", "full": ""}, {"word": "it", "ph": "/ɪt/", "mn": "它", "ic": "👀", "full": ""}, {"word": "speak", "ph": "/spiːk/", "mn": "说话；讲", "ic": "🗣️", "full": ""}, {"word": "April", "ph": "/ˈeɪ.prəl/", "mn": "四月", "ic": "📅", "full": ""}, {"word": "splash", "ph": "/splæʃ/", "mn": "泼；溅", "ic": "💦", "full": ""}, {"word": "cultural", "ph": "/ˈkʌl.tʃər.əl/", "mn": "文化的", "ic": "🎭", "full": ""}, {"word": "pretty", "ph": "/ˈprɪt.i/", "mn": "漂亮的；相当", "ic": "🌸", "full": ""}]};
+const anims=['animation:bounce 0.8s infinite','animation:spin 1s linear infinite','animation:pulse 0.7s infinite','animation:float 1.2s infinite','animation:shake 0.5s infinite','animation:wave 0.8s infinite','animation:swing 1s infinite'];
+let currentCat=Object.keys(catMeta)[0],currentWord=null,animTimer=null;
+function playWord(rate){if(!currentWord)return;const speakText=currentWord.full||currentWord.word;const au=new Audio('https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(speakText)+'&type=1');au.playbackRate=rate;au.play().catch(()=>{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(speakText);u.lang='en-US';u.rate=rate;speechSynthesis.speak(u);}});}
+function selectWord(w,cardEl,cat){if(cat)currentCat=cat;currentWord=w;document.querySelectorAll('.word-card').forEach(c=>c.classList.remove('active'));if(cardEl)cardEl.classList.add('active');const m=catMeta[currentCat];const panel=document.getElementById('detailPanel');panel.style.display='block';document.getElementById('dCat').textContent=m.label;document.getElementById('dCat').style.cssText='background:'+m.bg+';color:'+m.color+';display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;margin-bottom:8px;font-weight:600;';document.getElementById('dWord').textContent=w.word;document.getElementById('dWord').style.color=m.color;document.getElementById('dPh').textContent=w.ph;const dFull=document.getElementById('dFull');if(w.full){dFull.textContent='全称：'+w.full;dFull.style.display='block';}else{dFull.style.display='none';}document.getElementById('dMn').textContent=w.mn;const box=document.getElementById('animBox');const icon=document.getElementById('animIcon');box.style.background=m.bg;icon.textContent=w.ic;icon.style.cssText=anims[w.word.charCodeAt(0)%anims.length]+';display:inline-block;';if(animTimer)clearTimeout(animTimer);animTimer=setTimeout(()=>{icon.style.animation='none';},3000);playWord(1);panel.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function makeCard(w,cat){const d=document.createElement('div');d.className='word-card';d.innerHTML=`<span class="card-icon">${w.ic}</span><div class="card-word">${w.word}</div><div class="card-mn">${w.mn}</div>`;d.onclick=()=>selectWord(w,d,cat||currentCat);return d;}
+function renderCat(cat){currentCat=cat;document.querySelectorAll('.tab').forEach(t=>{t.classList.remove('active');t.style.background='white';t.style.color='#718096';});const at=document.querySelector('.tab[data-cat="'+cat+'"]');if(at){const m=catMeta[cat];at.classList.add('active');at.style.background=m.color;at.style.color='white';}const content=document.getElementById('mainContent');const m=catMeta[cat];const ws=words[cat];content.innerHTML='';const hdr=document.createElement('div');hdr.className='section-header';hdr.innerHTML=`<h2 style="color:${m.color}">${m.label}</h2><span class="s-count">${ws.length}个单词</span>`;content.appendChild(hdr);const grid=document.createElement('div');grid.className='cards-grid';ws.forEach(w=>grid.appendChild(makeCard(w)));content.appendChild(grid);}
+function buildTabs(){const tabBar=document.getElementById('tabBar');Object.keys(catMeta).forEach(cat=>{const m=catMeta[cat];const t=document.createElement('div');t.className='tab';t.dataset.cat=cat;t.textContent=m.label;t.onclick=()=>renderCat(cat);tabBar.appendChild(t);});}
+function doSearch(val){const q=val.trim().toLowerCase();document.getElementById('searchClear').style.display=q?'block':'none';const sr=document.getElementById('searchResults'),mc=document.getElementById('mainContent'),tabs=document.getElementById('tabBar');if(!q){sr.style.display='none';mc.style.display='';tabs.style.display='flex';return;}mc.style.display='none';tabs.style.display='none';sr.style.display='block';const hits=[];Object.keys(words).forEach(cat=>words[cat].forEach(w=>hits.push({...w,cat})));const filtered=hits.filter(w=>w.word.toLowerCase().includes(q)||w.mn.includes(q));if(!filtered.length){sr.innerHTML='<div class="search-empty">😕 没找到"'+val+'"</div>';return;}sr.innerHTML='';const grid=document.createElement('div');grid.className='cards-grid';filtered.forEach(w=>grid.appendChild(makeCard(w,w.cat)));sr.appendChild(grid);}
+function clearSearch(){document.getElementById('searchInput').value='';doSearch('');}
+buildTabs();renderCat(Object.keys(catMeta)[0]);
+</script>
+</body>
+</html>
